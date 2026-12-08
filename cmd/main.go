@@ -11,6 +11,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/cluster"
+	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
@@ -18,12 +19,22 @@ import (
 )
 
 func main() {
-	var metricsAddr string
+	var (
+		metricsAddr    string
+		probeAddr      string
+		leaderElection bool
+	)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8080",
 		`Address the metrics endpoint binds to. Use "0" to disable.`)
+	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081",
+		"Address the health probe endpoint binds to.")
+	flag.BoolVar(&leaderElection, "leader-elect", false,
+		"Enable leader election so that only one replica reconciles at a time.")
+	logOpts := zap.Options{}
+	logOpts.BindFlags(flag.CommandLine)
 	flag.Parse()
 
-	ctrl.SetLogger(zap.New(zap.UseDevMode(true)))
+	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&logOpts)))
 	log := ctrl.Log.WithName("setup")
 
 	cfg, err := ctrl.GetConfig()
@@ -32,12 +43,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	// The manager's cache only holds sources.
 	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
-		Metrics: metricsserver.Options{BindAddress: metricsAddr},
-		Cache:   mirroredKindsWithLabel(controller.LabelEnabled, "true"),
+		Metrics:                       metricsserver.Options{BindAddress: metricsAddr},
+		HealthProbeBindAddress:        probeAddr,
+		LeaderElection:                leaderElection,
+		LeaderElectionID:              "leader.kube-mirror.io",
+		LeaderElectionReleaseOnCancel: true,
+		Cache:                         mirroredKindsWithLabel(controller.LabelEnabled, "true"),
 	})
-
 	if err != nil {
 		log.Error(err, "unable to create manager")
 		os.Exit(1)
@@ -54,12 +67,22 @@ func main() {
 	}
 
 	mirrors := mirrorCluster.GetCache()
-	if err := controller.NewSecretReconciler(mgr.GetClient(), mirrors).SetupWithManager(mgr); err != nil {
+	rec := mgr.GetEventRecorder("kube-mirror")
+	if err := controller.NewSecretReconciler(mgr.GetClient(), mirrors, rec).SetupWithManager(mgr); err != nil {
 		log.Error(err, "unable to create controller", "controller", "secret")
 		os.Exit(1)
 	}
-	if err := controller.NewConfigMapReconciler(mgr.GetClient(), mirrors).SetupWithManager(mgr); err != nil {
+	if err := controller.NewConfigMapReconciler(mgr.GetClient(), mirrors, rec).SetupWithManager(mgr); err != nil {
 		log.Error(err, "unable to create controller", "controller", "configmap")
+		os.Exit(1)
+	}
+
+	if err := mgr.AddHealthzCheck("healthz", healthz.Ping); err != nil {
+		log.Error(err, "unable to set up health check")
+		os.Exit(1)
+	}
+	if err := mgr.AddReadyzCheck("readyz", healthz.Ping); err != nil {
+		log.Error(err, "unable to set up ready check")
 		os.Exit(1)
 	}
 
@@ -70,9 +93,8 @@ func main() {
 	}
 }
 
-// newMirrorCluster returns a second cluster whose cache holds the copies kube-mirror
-// creates. It is needed because one cache allows only one label selector per type,
-// and the manager's cache is already filtered to sources.
+// newMirrorCluster returns a cluster whose cache holds kube-mirror's copies.
+// A separate cache is needed because a cache allows one label selector per type.
 func newMirrorCluster(cfg *rest.Config, mgr ctrl.Manager) (cluster.Cluster, error) {
 	return cluster.New(cfg, func(o *cluster.Options) {
 		o.Scheme = mgr.GetScheme()
@@ -81,9 +103,7 @@ func newMirrorCluster(cfg *rest.Config, mgr ctrl.Manager) (cluster.Cluster, erro
 	})
 }
 
-// mirroredKindsWithLabel returns cache options that only cache Secrets and
-// ConfigMaps labeled key=value. The selector is sent to the API server, so
-// other objects of these kinds never reach us.
+// mirroredKindsWithLabel caches only Secrets and ConfigMaps labeled key=value.
 func mirroredKindsWithLabel(key, value string) cache.Options {
 	selector := labels.SelectorFromSet(labels.Set{key: value})
 	return cache.Options{
