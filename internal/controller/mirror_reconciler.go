@@ -85,6 +85,7 @@ func (r *MirrorReconciler[T]) Reconcile(ctx context.Context, req ctrl.Request) (
 		}
 	}
 
+	// clean-up copies from  namespaces which are not targeted anymore
 	retain := retainPolicy(src)
 	if err := r.deleteCopies(ctx, src, req.NamespacedName, keep,
 		func(client.Object) bool { return retain }); err != nil {
