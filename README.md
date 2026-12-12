@@ -6,7 +6,24 @@ with the original.
 A Pod can only read Secrets and ConfigMaps from its own namespace. With kube-mirror you keep
 one original, and kube-mirror maintains the copies wherever they are needed.
 
-> **Status:** early development. There is no release yet.
+> **Status:** early development; expect breaking changes before v1.0.
+
+## Installation
+
+```sh
+kubectl apply -f https://github.com/kube-mirror/kube-mirror/releases/latest/download/install.yaml
+```
+
+This installs kube-mirror into the `kube-mirror-system` namespace. To install a specific
+version, replace `latest/download` with `download/v0.0.1`.
+
+To uninstall:
+
+```sh
+kubectl delete -f https://github.com/kube-mirror/kube-mirror/releases/latest/download/install.yaml
+```
+
+Copies that kube-mirror created stay in place after uninstalling.
 
 ## Usage
 
@@ -74,7 +91,7 @@ To list all copies:
 kubectl get secrets,configmaps -A -l app.kubernetes.io/managed-by=kube-mirror
 ```
 
-## Running it
+## Development
 
 Locally, against your current kubeconfig context:
 
