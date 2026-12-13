@@ -1,11 +1,16 @@
 package controller
 
 import (
+	"context"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/tools/events"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 )
 
@@ -106,6 +111,37 @@ func TestApplySource(t *testing.T) {
 			t.Errorf("annotation %s is still set", AnnotationDeletionPolicy)
 		}
 	})
+}
+
+type sourceOnlyClient struct {
+	client.Client
+	src *corev1.Secret
+}
+
+func (c sourceOnlyClient) Get(_ context.Context, _ client.ObjectKey, obj client.Object, _ ...client.GetOption) error {
+	c.src.DeepCopyInto(obj.(*corev1.Secret))
+	return nil
+}
+
+func TestReconcileSkipsServiceAccountToken(t *testing.T) {
+	src := newSecret("infra", "sa-token", map[string]string{AnnotationTargetNamespaces: "app"})
+	src.Type = corev1.SecretTypeServiceAccountToken
+	rec := events.NewFakeRecorder(1)
+	r := NewSecretReconciler(sourceOnlyClient{src: src}, nil, rec)
+
+	res, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: client.ObjectKeyFromObject(src)})
+	if err != nil || !res.IsZero() {
+		t.Errorf("Reconcile() = %v, %v; want no retry", res, err)
+	}
+
+	select {
+	case got := <-rec.Events:
+		if !strings.Contains(got, "SourceNotSupported") {
+			t.Errorf("event = %q, want reason SourceNotSupported", got)
+		}
+	default:
+		t.Error("no event recorded")
+	}
 }
 
 func TestAcceptChanged(t *testing.T) {

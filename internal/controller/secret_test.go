@@ -30,6 +30,29 @@ func TestSecretAdapterCopyData(t *testing.T) {
 	}
 }
 
+func TestSecretAdapterCanMirror(t *testing.T) {
+	tests := []struct {
+		secretType corev1.SecretType
+		want       bool
+	}{
+		{secretType: corev1.SecretTypeOpaque, want: true},
+		{secretType: corev1.SecretTypeTLS, want: true},
+		{secretType: corev1.SecretTypeDockerConfigJson, want: true},
+		{secretType: corev1.SecretTypeServiceAccountToken, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.secretType), func(t *testing.T) {
+			ok, reason := secretAdapter{}.CanMirror(&corev1.Secret{Type: tt.secretType})
+			if ok != tt.want {
+				t.Errorf("CanMirror() = %t, want %t", ok, tt.want)
+			}
+			if !ok && reason == "" {
+				t.Error("CanMirror() returned false without a reason")
+			}
+		})
+	}
+}
+
 func TestSecretAdapterCanUpdate(t *testing.T) {
 	tests := []struct {
 		name     string
