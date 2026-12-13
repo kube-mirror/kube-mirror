@@ -31,4 +31,6 @@ func (configMapAdapter) CopyData(dst, src *corev1.ConfigMap) {
 	dst.BinaryData = maps.Clone(src.BinaryData)
 }
 
+func (configMapAdapter) CanMirror(_ *corev1.ConfigMap) (bool, string) { return true, "" }
+
 func (configMapAdapter) CanUpdate(_, _ *corev1.ConfigMap) (bool, string) { return true, "" }

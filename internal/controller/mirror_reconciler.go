@@ -37,6 +37,7 @@ type Adapter[T client.Object] interface {
 	New() T
 	NewList() client.ObjectList
 	CopyData(dst, src T)
+	CanMirror(src T) (ok bool, reason string)
 	CanUpdate(dst, src T) (ok bool, reason string)
 }
 
@@ -63,6 +64,13 @@ func (r *MirrorReconciler[T]) Reconcile(ctx context.Context, req ctrl.Request) (
 			return ctrl.Result{}, r.deleteCopies(ctx, nil, req.NamespacedName, nil, retainPolicy)
 		}
 		return ctrl.Result{}, err
+	}
+
+	if ok, reason := r.Adapter.CanMirror(src); !ok {
+		logger.Info("source cannot be mirrored, skipping", "reason", reason)
+		r.Recorder.Eventf(src, nil, corev1.EventTypeWarning, "SourceNotSupported", "Sync",
+			"not mirrored: %s", reason)
+		return ctrl.Result{}, nil
 	}
 
 	targets := targetNamespaces(src)

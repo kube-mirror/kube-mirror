@@ -32,6 +32,14 @@ func (secretAdapter) CopyData(dst, src *corev1.Secret) {
 	dst.Data = maps.Clone(src.Data)
 }
 
+// A ServiceAccount token cannot be copied to another namespace
+func (secretAdapter) CanMirror(src *corev1.Secret) (bool, string) {
+	if src.Type == corev1.SecretTypeServiceAccountToken {
+		return false, fmt.Sprintf("secrets of type %q must not leave their namespace", src.Type)
+	}
+	return true, ""
+}
+
 // A Secret's type is immutable; updating it would fail on every retry.
 func (secretAdapter) CanUpdate(dst, src *corev1.Secret) (bool, string) {
 	if dst.Type != src.Type {
