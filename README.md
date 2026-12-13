@@ -72,6 +72,8 @@ There is no polling interval; changes are picked up as they happen.
   With `deletion-policy: Retain`, the copy is kept instead.
 - kube-mirror never changes or deletes an object it did not create.
 - The Secret type and binary data are copied as they are.
+- Secrets of type `kubernetes.io/service-account-token` are never mirrored: they are the
+  identity of a ServiceAccount and must stay in its namespace.
 
 ## Troubleshooting
 
@@ -83,7 +85,8 @@ kubectl describe secret db-creds -n infra
 
 A `TargetNotAllowed` warning means the target namespace has no `kube-mirror.io/accept=true`
 label. `TargetExists` means the namespace already has an object with the same name that
-kube-mirror did not create.
+kube-mirror did not create. `SourceNotSupported` means the original is of a type that
+kube-mirror does not copy.
 
 To list all copies:
 
