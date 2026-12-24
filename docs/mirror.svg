@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 310" width="720" height="310" role="img" aria-labelledby="title desc">
+  <title id="title">kube-mirror copies a Secret from one namespace to another</title>
+  <desc id="desc">The Secret db-creds in namespace infra is labeled for mirroring. kube-mirror creates a copy in namespace app, and when the original's password changes from v1 to v2, the copy is updated too.</desc>
+  <style>
+    svg {
+      --bg: #ffffff; --border: #d0d7de; --text: #1f2328; --muted: #59636e;
+      --card: #f6f8fa; --accent: #0969da; --ok: #1a7f37;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --bg: #0d1117; --border: #3d444d; --text: #f0f6fc; --muted: #9198a1;
+        --card: #151b23; --accent: #4493f8; --ok: #3fb950;
+      }
+    }
+    .bg { fill: var(--bg); stroke: var(--border); }
+    .ns { fill: none; stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 6 4; }
+    .card { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+    .ghost { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .badge { fill: none; stroke: var(--ok); stroke-width: 1.2; }
+    .arrow { stroke: var(--accent); stroke-width: 2; fill: none; }
+    .head { fill: var(--accent); }
+    .title { fill: var(--text); font-size: 14px; font-weight: 600; }
+    .text { fill: var(--text); font-size: 13px; font-weight: 600; }
+    .step { fill: var(--text); font-size: 14px; }
+    .event { fill: var(--muted); font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+    .meta { fill: var(--muted); }
+    .label { fill: var(--accent); }
+    .okText { fill: var(--ok); }
+    .value { fill: var(--text); font-size: 12px; }
+    .changed { fill: var(--accent); font-size: 12px; font-weight: 600; }
+
+    .anim { animation-duration: 12s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+    .step1 { animation-name: step1; opacity: 0; }
+    .step2 { animation-name: step2; opacity: 0; }
+    .step3 { animation-name: step3; }
+    .srcLabels { animation-name: srcLabels; }
+    .link { animation-name: link; }
+    .move { animation-name: move; opacity: 0; }
+    .copy { animation-name: copy; }
+    .created { animation-name: created; opacity: 0; }
+    .updated { animation-name: updated; opacity: 0; }
+    .srcOld { animation-name: srcOld; opacity: 0; }
+    .srcNew { animation-name: srcNew; }
+    .dstOld { animation-name: dstOld; opacity: 0; }
+    .dstNew { animation-name: dstNew; }
+
+    @keyframes step1     { 0%, 3% { opacity: 0 } 6%, 28% { opacity: 1 } 31%, 100% { opacity: 0 } }
+    @keyframes step2     { 0%, 31% { opacity: 0 } 34%, 56% { opacity: 1 } 59%, 100% { opacity: 0 } }
+    @keyframes step3     { 0%, 59% { opacity: 0 } 62%, 90% { opacity: 1 } 94%, 100% { opacity: 0 } }
+    @keyframes srcLabels { 0%, 8% { opacity: 0 } 12%, 92% { opacity: 1 } 97%, 100% { opacity: 0 } }
+    @keyframes link      { 0%, 32% { opacity: 0 } 35%, 92% { opacity: 1 } 97%, 100% { opacity: 0 } }
+    @keyframes move {
+      0%, 34% { opacity: 0; transform: translateX(0) }
+      35% { opacity: 1; transform: translateX(0) }
+      45% { opacity: 1; transform: translateX(380px) }
+      47%, 100% { opacity: 0; transform: translateX(380px) }
+    }
+    @keyframes copy      { 0%, 44% { opacity: 0 } 47%, 92% { opacity: 1 } 97%, 100% { opacity: 0 } }
+    @keyframes created   { 0%, 46% { opacity: 0 } 49%, 57% { opacity: 1 } 60%, 100% { opacity: 0 } }
+    @keyframes updated   { 0%, 72% { opacity: 0 } 75%, 90% { opacity: 1 } 94%, 100% { opacity: 0 } }
+    @keyframes srcOld    { 0%, 63% { opacity: 1 } 65%, 92% { opacity: 0 } 97%, 100% { opacity: 1 } }
+    @keyframes srcNew    { 0%, 63% { opacity: 0 } 65%, 92% { opacity: 1 } 97%, 100% { opacity: 0 } }
+    @keyframes dstOld    { 0%, 71% { opacity: 1 } 73%, 100% { opacity: 0 } }
+    @keyframes dstNew    { 0%, 71% { opacity: 0 } 73%, 100% { opacity: 1 } }
+
+    /* Without motion, show the final, synced state. */
+    @media (prefers-reduced-motion: reduce) {
+      .anim { animation: none; }
+    }
+  </style>
+
+  <rect class="bg" x="0.5" y="0.5" width="719" height="309" rx="12"/>
+
+  <text class="step anim step1" x="360" y="32" text-anchor="middle">1. Label the original and list its target namespaces</text>
+  <text class="step anim step2" x="360" y="32" text-anchor="middle">2. kube-mirror creates a copy in the target namespace</text>
+  <text class="step anim step3" x="360" y="32" text-anchor="middle">3. Change the original, and the copy follows</text>
+
+  <rect class="ns" x="30" y="50" width="280" height="200" rx="10"/>
+  <text class="title" x="48" y="76">namespace: infra</text>
+
+  <rect class="card" x="50" y="96" width="240" height="132" rx="8"/>
+  <text class="text" x="66" y="120">Secret db-creds</text>
+  <g class="anim srcLabels">
+    <text class="mono label" x="66" y="144">enabled=true</text>
+    <text class="mono label" x="66" y="162">target-namespaces: app</text>
+  </g>
+  <text class="mono value anim srcOld" x="66" y="210">password: v1</text>
+  <text class="mono changed anim srcNew" x="66" y="210">password: v2</text>
+
+  <rect class="ns" x="410" y="50" width="280" height="200" rx="10"/>
+  <text class="title" x="428" y="76">namespace: app</text>
+  <rect class="badge" x="582" y="62" width="92" height="20" rx="10"/>
+  <text class="mono okText" x="628" y="76" text-anchor="middle">accept=true</text>
+
+  <g class="anim link">
+    <path class="arrow" d="M 314 162 L 398 162"/>
+    <path class="head" d="M 406 162 L 396 156 L 396 168 Z"/>
+  </g>
+
+  <rect class="ghost anim move" x="50" y="96" width="240" height="132" rx="8"/>
+
+  <g class="anim copy">
+    <rect class="card" x="430" y="96" width="240" height="132" rx="8"/>
+    <text class="text" x="446" y="120">Secret db-creds</text>
+    <text class="mono meta" x="446" y="144">managed-by=kube-mirror</text>
+    <text class="mono meta" x="446" y="162">source: infra/db-creds</text>
+    <text class="mono value anim dstOld" x="446" y="210">password: v1</text>
+    <text class="mono changed anim dstNew" x="446" y="210">password: v2</text>
+  </g>
+
+  <text class="event anim created" x="360" y="284" text-anchor="middle">Event CopyCreated: copied to namespace "app"</text>
+  <text class="event anim updated" x="360" y="284" text-anchor="middle">Event CopyUpdated: updated copy in namespace "app"</text>
+</svg>

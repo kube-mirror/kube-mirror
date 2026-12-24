@@ -27,6 +27,10 @@ Copies that kube-mirror created stay in place after uninstalling.
 
 ## Usage
 
+<p align="center">
+  <img src="docs/mirror.svg" width="720" alt="kube-mirror copies a Secret from namespace infra to namespace app and keeps the copy in sync">
+</p>
+
 Allow a namespace to receive copies:
 
 ```sh
